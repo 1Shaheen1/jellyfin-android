@@ -11,7 +11,7 @@ import timber.log.Timber
  *
  * HDR films are mastered for dark rooms, so on a phone they look a lot darker than SDR video at the same
  * screen brightness. Tone-mapped video uses the full SDR brightness instead. Decoders that can't tone-map
- * ignore the request and keep outputting HDR.
+ * ignore the request and keep outputting HDR, which [ToneMappingVideoRenderer] then tone-maps on the GPU.
  */
 class ToneMappingCodecAdapterFactory(
     private val delegate: MediaCodecAdapter.Factory,

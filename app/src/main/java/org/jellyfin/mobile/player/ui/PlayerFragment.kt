@@ -348,6 +348,10 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
         viewModel.updateDecoderType(type)
     }
 
+    fun onToneMapHdrToggled(enabled: Boolean) {
+        viewModel.updateToneMapHdr(enabled)
+    }
+
     fun onSkipToPrevious() {
         viewModel.skipToPrevious()
     }

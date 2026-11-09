@@ -419,6 +419,22 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
      */
     fun updateDecoderType(type: DecoderType) {
         _decoderType.postValue(type)
+        recreatePlayer()
+    }
+
+    /**
+     * Turns HDR to SDR tone mapping on or off. This will destroy the current player and
+     * recreate it, because tone mapping is set up when the player is created
+     */
+    fun updateToneMapHdr(enabled: Boolean) {
+        appPreferences.exoPlayerToneMapHdr = enabled
+        recreatePlayer()
+    }
+
+    /**
+     * Recreates the player and continues playback at the current position
+     */
+    private fun recreatePlayer() {
         analyticsCollector.release()
         val playedTime = (playerOrNull?.currentPosition ?: 0L).milliseconds
         // Stop and release the player without ending playback

@@ -18,6 +18,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.media3.ui.DefaultTimeBar
 import androidx.media3.ui.TimeBar
 import org.jellyfin.mobile.R
+import org.jellyfin.mobile.app.AppPreferences
 import org.jellyfin.mobile.databinding.ExoPlayerControlViewBinding
 import org.jellyfin.mobile.databinding.FragmentPlayerBinding
 import org.jellyfin.mobile.player.qualityoptions.QualityOptionsProvider
@@ -26,6 +27,7 @@ import org.jellyfin.mobile.player.source.LocalJellyfinMediaSource
 import org.jellyfin.mobile.player.source.RemoteJellyfinMediaSource
 import org.jellyfin.mobile.player.ui.playermenuhelper.PlayerMenuHelper
 import org.jellyfin.mobile.player.ui.playermenuhelper.SkipMediaSegmentButton
+import org.jellyfin.mobile.utils.AndroidVersion
 import org.jellyfin.sdk.model.api.ChapterInfo
 import org.jellyfin.sdk.model.api.MediaStream
 import org.koin.core.component.KoinComponent
@@ -44,6 +46,7 @@ class PlayerMenus(
 
     private val context = playerBinding.root.context
     private val qualityOptionsProvider: QualityOptionsProvider by inject()
+    private val appPreferences: AppPreferences by inject()
     private val playPauseContainer: View by playerControlsBinding::playPauseContainer
     private val previousButton: View by playerControlsBinding::previousButton
     private val nextButton: View by playerControlsBinding::nextButton
@@ -341,10 +344,31 @@ class PlayerMenus(
         )
         menu.setGroupCheckable(DECODER_MENU_GROUP, true, true)
 
+        // Tone mapping needs Android 10 or newer, see PlayerViewModel.setupPlayer
+        if (AndroidVersion.isAtLeastQ) {
+            menu.add(
+                TONE_MAP_MENU_GROUP,
+                TONE_MAP_MENU_ITEM,
+                Menu.NONE,
+                context.getString(R.string.pref_exoplayer_tone_map_hdr),
+            ).apply {
+                isCheckable = true
+                isChecked = appPreferences.exoPlayerToneMapHdr
+            }
+        }
+
         setOnMenuItemClickListener { clickedItem: MenuItem ->
-            val type = DecoderType.values()[clickedItem.itemId]
-            fragment.onDecoderSelected(type)
-            clickedItem.isChecked = true
+            when (clickedItem.groupId) {
+                TONE_MAP_MENU_GROUP -> {
+                    clickedItem.isChecked = !clickedItem.isChecked
+                    fragment.onToneMapHdrToggled(clickedItem.isChecked)
+                }
+                else -> {
+                    val type = DecoderType.values()[clickedItem.itemId]
+                    fragment.onDecoderSelected(type)
+                    clickedItem.isChecked = true
+                }
+            }
             true
         }
         setOnDismissListener(this@PlayerMenus)
@@ -429,6 +453,8 @@ class PlayerMenus(
         private const val SPEED_MENU_GROUP = 2
         private const val QUALITY_MENU_GROUP = 3
         private const val DECODER_MENU_GROUP = 4
+        private const val TONE_MAP_MENU_GROUP = 5
+        private const val TONE_MAP_MENU_ITEM = 100 // Outside of the DecoderType ordinals
 
         private const val MAX_VIDEO_STREAMS_DISPLAY = 3
         private const val MAX_AUDIO_STREAMS_DISPLAY = 5

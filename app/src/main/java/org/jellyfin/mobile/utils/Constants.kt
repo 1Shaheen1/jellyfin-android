@@ -123,6 +123,10 @@ object Constants {
     const val DISPLAY_PREFERENCES_SKIP_FORWARD_LENGTH = "skipForwardLength"
     const val DEFAULT_SEEK_TIME_MS = 10000L
     const val MAX_SKIP_TO_PREV_MS = 3000L
+    // Seeks may land on a keyframe this far before or after the target, which avoids decoding up to the target.
+    // Skips of 5 seconds or more still always move in the chosen direction.
+    const val SEEK_TOLERANCE_BEFORE_US = 4_000_000L
+    const val SEEK_TOLERANCE_AFTER_US = 1_000_000L
     const val DOUBLE_TAP_RIPPLE_DURATION_MS = 100L
     const val FULL_SWIPE_RANGE_SCREEN_RATIO = 0.66f
     const val SCREEN_BRIGHTNESS_MAX = 255

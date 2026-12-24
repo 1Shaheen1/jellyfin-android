@@ -23,6 +23,7 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.analytics.DefaultAnalyticsCollector
 import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
 import androidx.media3.exoplayer.mediacodec.MediaCodecDecoderException
@@ -242,7 +243,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
                 .setBufferDurationsMs(50_000, 120_000, 2_500, 5_000)
                 .build()
             Constants.NETWORK_BUFFER_EXTRA_LARGE -> DefaultLoadControl.Builder()
-                .setBufferDurationsMs(80_000, 240_000, 5_000, 10_000)
+                // Start playback as soon as the other sizes do, so seeking isn't slower than with them
+                .setBufferDurationsMs(80_000, 240_000, 2_500, 10_000)
                 .build()
             else -> DefaultLoadControl()
         }
@@ -329,6 +331,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
             setLoadControl(loadControl)
             setWakeMode(C.WAKE_MODE_NETWORK)
             setHandleAudioBecomingNoisy(true)
+            setSeekParameters(SeekParameters(Constants.SEEK_TOLERANCE_BEFORE_US, Constants.SEEK_TOLERANCE_AFTER_US))
         }.build().apply {
             addListener(this@PlayerViewModel)
             applyDefaultAudioAttributes(C.AUDIO_CONTENT_TYPE_MOVIE)

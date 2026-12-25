@@ -171,6 +171,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
     }
     private val mediaSessionCallback = PlayerMediaSessionCallback(this)
 
+    private val fastSeekParameters = SeekParameters(Constants.SEEK_TOLERANCE_BEFORE_US, Constants.SEEK_TOLERANCE_AFTER_US)
     private var displayPreferences = DisplayPreferences()
     private var autoPlayNextEpisodeEnabled: Boolean = false
 
@@ -331,7 +332,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
             setLoadControl(loadControl)
             setWakeMode(C.WAKE_MODE_NETWORK)
             setHandleAudioBecomingNoisy(true)
-            setSeekParameters(SeekParameters(Constants.SEEK_TOLERANCE_BEFORE_US, Constants.SEEK_TOLERANCE_AFTER_US))
+            setSeekParameters(fastSeekParameters)
         }.build().apply {
             addListener(this@PlayerViewModel)
             applyDefaultAudioAttributes(C.AUDIO_CONTENT_TYPE_MOVIE)
@@ -617,7 +618,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
         player
             .createMessage { _, _ ->
                 viewModelScope.launch(Dispatchers.Main) {
-                    player.seekTo(mediaSegment.end.inWholeMilliseconds)
+                    player.seekToExact(mediaSegment.end.inWholeMilliseconds)
                 }
             }
             // Segments at position 0 will never be hit by ExoPlayer so we need to add a minimum value
@@ -647,6 +648,16 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
         playerOrNull?.seekToOffset(offsetMs)
     }
 
+    /**
+     * Seeks to the exact position instead of a nearby keyframe. Needed for chapters and media segments,
+     * where landing too early would end up in the previous chapter or in the segment that should be skipped.
+     */
+    private fun ExoPlayer.seekToExact(positionMs: Long) {
+        setSeekParameters(SeekParameters.EXACT)
+        seekTo(positionMs)
+        setSeekParameters(fastSeekParameters)
+    }
+
     private fun getCurrentChapterStartPosition(chapters: List<ChapterInfo>, playbackPosition: Duration): Duration? {
         val startPositions = chapters.map { c -> c.startPositionTicks.ticks }
         return startPositions.findLast { pos -> playbackPosition >= pos }
@@ -673,7 +684,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
             skipToPrevious()
         } else {
             val seekToPosition = getCurrentChapterStartPosition(chapters, playbackPosition) ?: return
-            playerOrNull?.seekTo(seekToPosition.inWholeMilliseconds)
+            playerOrNull?.seekToExact(seekToPosition.inWholeMilliseconds)
         }
     }
 
@@ -685,7 +696,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
         if (playbackPosition == Duration.INFINITE) {
             skipToNext()
         } else {
-            playerOrNull?.seekTo(playbackPosition.inWholeMilliseconds)
+            // Chapters can start within a millisecond, make sure to end up inside the chapter
+            playerOrNull?.seekToExact(playbackPosition.inWholeMilliseconds + 1)
         }
     }
 
@@ -715,7 +727,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
     fun skipMediaSegment(mediaSegmentDto: MediaSegmentDto?) {
         val player = playerOrNull ?: return
         val mediaSegment = mediaSegmentDto ?: return
-        player.seekTo(mediaSegment.end.inWholeMilliseconds + 1)
+        player.seekToExact(mediaSegment.end.inWholeMilliseconds + 1)
     }
 
     fun getStateAndPause(): PlayState? {
